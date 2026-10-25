@@ -17,8 +17,7 @@ from evaluation import (
     stratified_kfold_indices,
 )
 from helpers import load_csv_data
-from implementations import least_squares  # Person 1
-from preprocess_data import preprocess  # Person 2
+from models import make_least_squares
 
 DATA_PATH = "data/dataset"
 CACHE_PATH = "data/cache.npz"
@@ -92,21 +91,13 @@ def constant_baseline(y):
     return res
 
 
-def lstsq_fit(y, x):
-    """Wrap least_squares in the fit(y, x) -> w interface of cross_validate.
-
-    Args:
-        y (np.array): shape (N,), labels in {-1, 1}.
-        x (np.array): shape (N, D), preprocessed features.
-
-    Returns:
-        np.array: shape (D,), the least-squares weights.
-    """
-    return least_squares(y, x)[0]
-
-
 def main():
     """Run all baselines with 5-fold CV, print them, and save results/baselines.csv."""
+    # Imported here so that importing this module (e.g. for load_data) does not
+    # run the test code at the bottom of preprocess_data.py.
+    from preprocess_data import preprocess
+
+    lstsq_fit = make_least_squares()
     x, y = load_data()
     print("Data: {} samples, {} features, {:.2%} positive\n".format(
         x.shape[0], x.shape[1], np.mean(y == 1)))
