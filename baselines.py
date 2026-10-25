@@ -18,7 +18,7 @@ from evaluation import (
 )
 from helpers import load_csv_data
 from implementations import least_squares  # Person 1
-from preprocessing import preprocess  # Person 2: adjust if the module name differs
+from preprocess_data import preprocess  # Person 2
 
 DATA_PATH = "data/dataset"
 CACHE_PATH = "data/cache.npz"
