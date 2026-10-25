@@ -17,12 +17,17 @@ from evaluation import (
     stratified_kfold_indices,
 )
 from helpers import load_csv_data
-from models import make_least_squares
+from models import make_ridge
+from preprocess_data import preprocess
 
 DATA_PATH = "data/dataset"
 CACHE_PATH = "data/cache.npz"
 SEED = 42
 K = 5
+# The preprocessed features have duplicate and linearly dependent columns, so
+# least_squares (np.linalg.solve) fails with "Singular matrix". Ridge with a
+# tiny lambda gives practically the same fit without crashing.
+LSTSQ_LAMBDA = 1e-6
 
 
 def load_data():
@@ -93,11 +98,7 @@ def constant_baseline(y):
 
 def main():
     """Run all baselines with 5-fold CV, print them, and save results/baselines.csv."""
-    # Imported here so that importing this module (e.g. for load_data) does not
-    # run the test code at the bottom of preprocess_data.py.
-    from preprocess_data import preprocess
-
-    lstsq_fit = make_least_squares()
+    lstsq_fit = make_ridge(LSTSQ_LAMBDA)
     x, y = load_data()
     print("Data: {} samples, {} features, {:.2%} positive\n".format(
         x.shape[0], x.shape[1], np.mean(y == 1)))

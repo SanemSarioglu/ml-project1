@@ -1,11 +1,13 @@
-"""Measure the effect of each proposed fix to preprocess_data.preprocess.
+"""Measure the effect of each fix made to preprocess_data.preprocess.
 
-This does not modify preprocess_data.py. It re-implements the same steps with
-switches for each fix, checks that with all fixes off it gives exactly the
-same output as the original, and cross-validates each variant with a tuned
-threshold. The model is ridge with a tiny lambda (practically least squares):
-plain least squares crashes with a singular matrix as soon as constant columns
-are kept, because preprocess_data.py does not remove them.
+preprocess_variant re-implements the first version of preprocess_data.py
+(commit 746772f) with a switch for each fix; with all switches off it was
+checked to give exactly the same output as that version. The last row is the
+current preprocess_data.preprocess, which includes the fixes (plus one-hot
+encoding and constant-column removal).
+
+Every variant is cross-validated with ridge with a tiny lambda (practically
+least squares, see baselines.LSTSQ_LAMBDA) and a tuned threshold.
 
 Usage:
     python check_preprocessing.py
@@ -17,20 +19,19 @@ import os
 
 import numpy as np
 
-from baselines import K, SEED, load_data, summarize
+from baselines import K, LSTSQ_LAMBDA, SEED, load_data, summarize
 from evaluation import cross_validate, save_results
 from models import make_ridge
-
-LAMBDA = 1e-6  # small enough not to change the fit, large enough to avoid singularity
+from preprocess_data import preprocess
 
 NAN_LIMIT = 0.5  # same constants as preprocess_data.py
 N_DISTINCT_CATEGORICAL = 20
 
 
 def preprocess_variant(x_tr, x_te, add_bias=False, keep_categorical=False, fix_mode=False):
-    """Re-implementation of preprocess_data.preprocess with a switch per fix.
+    """Re-implementation of the first preprocess_data.preprocess, with a switch per fix.
 
-    With every switch off, it reproduces the original function exactly.
+    With every switch off, it reproduces that first version exactly.
 
     Args:
         x_tr (np.array): shape (N_tr, D), raw training features.
@@ -79,26 +80,8 @@ def preprocess_variant(x_tr, x_te, add_bias=False, keep_categorical=False, fix_m
     return x_tr, x_te
 
 
-def check_matches_original(x):
-    """Assert that preprocess_variant with all fixes off equals the original.
-
-    Imports preprocess_data only here, because importing it currently loads the
-    whole dataset and runs its tests (about a minute).
-
-    Args:
-        x (np.array): shape (N, D), raw features; a slice is used for speed.
-    """
-    from preprocess_data import preprocess
-
-    x_tr, x_te = x[:20000], x[20000:25000]
-    ours = preprocess_variant(x_tr, x_te)
-    theirs = preprocess(x_tr, x_te)
-    assert all(np.allclose(a, b) for a, b in zip(ours, theirs))
-    print("preprocess_variant with all fixes off == original preprocess\n")
-
-
 VARIANTS = [
-    ("original", {}),
+    ("first version", {}),
     ("+ bias column", {"add_bias": True}),
     ("+ bias + keep categorical", {"add_bias": True, "keep_categorical": True}),
     ("+ bias + keep categorical + fixed mode",
@@ -109,15 +92,19 @@ VARIANTS = [
 def main():
     """Cross-validate every variant and save results/check_preprocessing.csv."""
     x, y = load_data()
-    check_matches_original(x)
 
-    rows = []
+    preps = []
     for name, flags in VARIANTS:
 
         def prep(x_tr, x_te, flags=flags):
             return preprocess_variant(x_tr, x_te, **flags)
 
-        res = cross_validate(x, y, make_ridge(LAMBDA), prep, K, SEED)
+        preps.append((name, prep))
+    preps.append(("current preprocess_data.preprocess", preprocess))
+
+    rows = []
+    for name, prep in preps:
+        res = cross_validate(x, y, make_ridge(LSTSQ_LAMBDA), prep, K, SEED)
         rows.append(summarize(name, res))
         print("  thresholds per fold:", np.round(res["thresholds"], 3))
 
