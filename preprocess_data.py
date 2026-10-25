@@ -1,25 +1,33 @@
 import numpy as np
-from helpers import load_csv_data
 KEEP_NAN_COLUMN_PERCENTAGE = 0.5
 THREASHOLD= 20
+
+def one_hot(col, categories):
+    result = np.zeros((len(col), len(categories)))
+    for i in range (len(categories)):
+        result[:, i]= (col == categories[i])
+    return result
+
 def preprocess(x_train, x_test):
     x_train = x_train.copy()    
     x_test = x_test.copy()
     x_train_final = []
     x_test_final= []
-    #Nan value more than 0.5 remove 
+    names = np.genfromtxt("data/dataset/x_train.csv", delimiter=",", max_rows=1, dtype=str)[1:]
+    #Nan value more than 0.5 remove and constant columns
     missing_frac = np.isnan(x_train).mean(axis=0)
-    keep_cols = missing_frac <= 0.5
+    n_distinct_values = np.array([len(np.unique(c[~np.isnan(c)])) for c in x_train.T])
+    keep_cols = (missing_frac <= 0.5) & (n_distinct_values>1)
     x_train_final = x_train[ :,keep_cols]
     x_test_final= x_test[: , keep_cols]
-    #const column removed
+    names= names[keep_cols]
     n_features_final = x_train_final.shape[1]
     #Define if contous or categorie
     categorical =  []
     continuous = []
     categorical_name =  []
     continuous_name = []
-    names = np.genfromtxt("data/dataset/x_train.csv", delimiter=",", max_rows=1, dtype=str)[1:]
+    
 
     for i in range(n_features_final):
         col = x_train_final[:, i] 
@@ -44,17 +52,14 @@ def preprocess(x_train, x_test):
 
 
     #Categorical features: use the mode
-    if len(categorical)> 0:
-        for col in categorical:
-            row = x_train_final[:, col]
-            valid = ~ np.isnan(row)
-            labels, counts = np.unique(valid, return_counts= True)
-            mode = labels[np.argmax(counts)]
-            x_train_final[np.isnan(x_train_final[:,col]), col]= mode
-            x_test_final[np.isnan(x_test_final[:,col]), col]= mode
+    for col in categorical:
+        column_of_categorie = x_train_final[:, col]
+        valid = ~ np.isnan(column_of_categorie)
+        labels, counts = np.unique(column_of_categorie[valid], return_counts= True)
+        mode = labels[np.argmax(counts)]
+        x_train_final[np.isnan(x_train_final[:,col]), col]= mode
+        x_test_final[np.isnan(x_test_final[:,col]), col]= mode
 
-    print("NaN after step 4 -> train:", np.isnan(x_train_final).sum(), "| test:", np.isnan(x_test_final).sum())
-    print("columns still containing NaN:", np.where(np.isnan(x_train_final).any(axis=0))[0])
 
     #standardize the contnous column
     blocks_train, blocks_test = [], []
@@ -66,39 +71,44 @@ def preprocess(x_train, x_test):
                 std[i]= 1
         blocks_train.append(( x_train_final[:, continuous] -mean)/std)
         blocks_test.append((x_test_final[:, continuous] -mean)/std)
+
+    for j in categorical:
+        categories = np.unique(x_train_final[:, j])[1:] #skip first car peut etre trouver a patrir du reste
+        blocks_train.append(one_hot(x_train_final[:, j], categories=categories))
+        blocks_test.append(one_hot(x_test_final[:, j], categories=categories))
     x_train_final = np.concatenate(blocks_train, axis=1)
     x_test_final = np.concatenate(blocks_test, axis=1)
 
     
     return x_train_final, x_test_final
 
-#test the process method  sera enlever a la fin  
 
-x_train, x_test, y_train, train_ids, test_ids = load_csv_data("data/dataset/")
+if __name__ == "__main__":      
+    from helpers import load_csv_data
+    x_train, x_test, y_train, train_ids, test_ids = load_csv_data("data/dataset/", sub_sample=True)
+    x_train_final, x_test_final = preprocess(x_train, x_test,)
+    print("NaN left:", np.isnan(x_train_final).sum(), np.isnan(x_test_final).sum())
 
-x_train_final, x_test_final = preprocess(x_train, x_test)
 
+    print("Original train:", x_train.shape)
+    print("Processed train:", x_train_final.shape)
 
+    print("Original test:", x_test.shape)
+    print("Processed test:", x_test_final.shape)
 
-print("Original train:", x_train.shape)
-print("Processed train:", x_train_final.shape)
+    # 2. Check remaining NaN values
+    print("NaN in train:", np.isnan(x_train_final).sum())
+    print("NaN in test:", np.isnan(x_test_final).sum())
 
-print("Original test:", x_test.shape)
-print("Processed test:", x_test_final.shape)
+    # 3. Check for infinite values
+    print("Infinite values in train:", np.isinf(x_train_final).sum())
+    print("Infinite values in test:", np.isinf(x_test_final).sum())
 
-# 2. Check remaining NaN values
-print("NaN in train:", np.isnan(x_train_final).sum())
-print("NaN in test:", np.isnan(x_test_final).sum())
+    # 4. Check the number of features matches
+    assert x_train_final.shape[1] == x_test_final.shape[1]
 
-# 3. Check for infinite values
-print("Infinite values in train:", np.isinf(x_train_final).sum())
-print("Infinite values in test:", np.isinf(x_test_final).sum())
+    # 5. Check there are no NaN or infinite values
+    assert np.all(np.isfinite(x_train_final))
+    assert np.all(np.isfinite(x_test_final))
 
-# 4. Check the number of features matches
-assert x_train_final.shape[1] == x_test_final.shape[1]
-
-# 5. Check there are no NaN or infinite values
-assert np.all(np.isfinite(x_train_final))
-assert np.all(np.isfinite(x_test_final))
-
-print("All basic preprocessing checks passed!")
+    print("All basic preprocessing checks passed!")
