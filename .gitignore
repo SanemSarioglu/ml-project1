@@ -21,3 +21,6 @@ __pycache__/
 *.synctex.gz
 *.bbl
 *.blg
+
+# Virtual environment
+.venv/

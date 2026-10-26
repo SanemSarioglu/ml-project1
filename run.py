@@ -12,13 +12,16 @@ import numpy as np
 from evaluation import best_threshold, predict_labels
 from helpers import load_csv_data, create_csv_submission
 from implementations import ridge_regression
-from preprocess_data import preprocess
+from improvements import make_preprocess
 
 DATA_PATH = "data/dataset"
 SEED = 42
 # Ridge with a tiny lambda: practically least squares, but does not fail on the
-# duplicate columns of the preprocessed features (5-fold CV F1 = 0.418).
+# duplicate columns of the preprocessed features.
 LAMBDA = 1e-6
+# preprocess_data.preprocess + a 0/1 "was missing" column per feature with NaNs
+# + bias column (5-fold CV F1 = 0.429, against 0.418 without the indicators).
+preprocess = make_preprocess(indicators=True)
 
 
 def main():
@@ -30,9 +33,6 @@ def main():
 
     # 2. Preprocessing / feature engineering (learned on x_train only)
     x_train, x_test = preprocess(x_train, x_test)
-    if not np.any(np.all(x_train == 1, axis=0)):  # add a bias column if missing
-        x_train = np.c_[np.ones(len(x_train)), x_train]
-        x_test = np.c_[np.ones(len(x_test)), x_test]
 
     # 3. Training, then pick the F1-optimal cutoff on the training scores
     w, _ = ridge_regression(y_train, x_train, LAMBDA)

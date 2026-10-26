@@ -28,7 +28,9 @@ NAN_LIMIT = 0.5  # same constants as preprocess_data.py
 N_DISTINCT_CATEGORICAL = 20
 
 
-def preprocess_variant(x_tr, x_te, add_bias=False, keep_categorical=False, fix_mode=False):
+def preprocess_variant(
+    x_tr, x_te, add_bias=False, keep_categorical=False, fix_mode=False
+):
     """Re-implementation of the first preprocess_data.preprocess, with a switch per fix.
 
     With every switch off, it reproduces that first version exactly.
@@ -84,8 +86,10 @@ VARIANTS = [
     ("first version", {}),
     ("+ bias column", {"add_bias": True}),
     ("+ bias + keep categorical", {"add_bias": True, "keep_categorical": True}),
-    ("+ bias + keep categorical + fixed mode",
-     {"add_bias": True, "keep_categorical": True, "fix_mode": True}),
+    (
+        "+ bias + keep categorical + fixed mode",
+        {"add_bias": True, "keep_categorical": True, "fix_mode": True},
+    ),
 ]
 
 

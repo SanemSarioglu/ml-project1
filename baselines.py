@@ -100,17 +100,20 @@ def main():
     """Run all baselines with 5-fold CV, print them, and save results/baselines.csv."""
     lstsq_fit = make_ridge(LSTSQ_LAMBDA)
     x, y = load_data()
-    print("Data: {} samples, {} features, {:.2%} positive\n".format(
-        x.shape[0], x.shape[1], np.mean(y == 1)))
+    print(
+        "Data: {} samples, {} features, {:.2%} positive\n".format(
+            x.shape[0], x.shape[1], np.mean(y == 1)
+        )
+    )
 
     rows = [summarize("always -1", constant_baseline(y))]
 
-    res = cross_validate(x, y, lstsq_fit, preprocess, K, SEED,
-                         tune_threshold=False, threshold=0.0)
+    res = cross_validate(
+        x, y, lstsq_fit, preprocess, K, SEED, tune_threshold=False, threshold=0.0
+    )
     rows.append(summarize("least squares, threshold 0", res))
 
-    res = cross_validate(x, y, lstsq_fit, preprocess, K, SEED,
-                         tune_threshold=True)
+    res = cross_validate(x, y, lstsq_fit, preprocess, K, SEED, tune_threshold=True)
     rows.append(summarize("least squares, tuned threshold", res))
     print("  thresholds per fold:", np.round(res["thresholds"], 3))
 

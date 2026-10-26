@@ -103,9 +103,9 @@ def make_logistic(gamma, max_iters=500):
     """
 
     def fit(y, x):
-        return logistic_regression(
-            to_01(y), x, np.zeros(x.shape[1]), max_iters, gamma
-        )[0]
+        return logistic_regression(to_01(y), x, np.zeros(x.shape[1]), max_iters, gamma)[
+            0
+        ]
 
     return fit
 
