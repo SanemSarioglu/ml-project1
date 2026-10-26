@@ -29,7 +29,7 @@ def compute_mse(y, tx, w):
         float: the MSE loss.
     """
     e = y - tx @ w
-    return float(e @ e / (2 * len(y)))
+    return e @ e / (2 * len(y))
 
 
 def compute_mse_gradient(y, tx, w):
@@ -82,7 +82,7 @@ def compute_logistic_loss(y, tx, w):
         float: the loss.
     """
     z = tx @ w
-    return float(np.mean(np.logaddexp(0, z) - y * z))
+    return np.mean(np.logaddexp(0, z) - y * z)
 
 
 def compute_logistic_gradient(y, tx, w):
