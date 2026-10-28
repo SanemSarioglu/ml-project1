@@ -2,6 +2,22 @@ import numpy as np
 import matplotlib.pyplot as plt
 from helpers import load_csv_data
 
+"""Exploratory data analysis (EDA) of the dataset.
+
+Run this before preprocessing. It only prints summaries and shows plots; nothing
+is modified or saved.
+
+Steps:
+    1. Load the data and check shapes.
+    2. Check class balance of y_train (imbalance can hurt training).
+    3. Find columns with missing values (NaN).
+    4. Split features into constant, categorical (< 20 distinct values) and continuous.
+    5. Check skewness of the continuous features.
+    6. Check correlations between features.
+
+The findings guide the choices in `preprocess`.
+"""
+
 #load the data
 x_train, x_test, y_train, train_ids, test_ids = load_csv_data("data/dataset/")
 names = np.genfromtxt("data/dataset/x_train.csv", delimiter=",", max_rows=1, dtype=str)[1:]
@@ -9,7 +25,7 @@ names = np.genfromtxt("data/dataset/x_train.csv", delimiter=",", max_rows=1, dty
 n_samples, n_features = x_train.shape
 print("x_train:", x_train.shape, "| x_test:", x_test.shape, "| y_train:", y_train.shape)
 
-#check if balaced car si unbalaced comme vu dans le cours ca peut provoquer probleme 
+#check if balaced or unbalaced data
 labels, counts = np.unique(y_train, return_counts= True)
 for i in range(len(labels)):
     print(f"label {labels[i]:>2}: {counts[i]} rows ({counts[i] / n_samples:.1%})")

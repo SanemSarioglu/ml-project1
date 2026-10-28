@@ -3,12 +3,40 @@ KEEP_NAN_COLUMN_PERCENTAGE = 0.5
 THREASHOLD= 20
 
 def one_hot(col, categories):
+    """Encode a categorical column as one-hot vectors.
+
+    Use this to turn a column of category labels into a binary matrix,
+    with one column per entry in `categories`.
+
+    Args:
+        col (np.array): shape (N,), categorical values.
+        categories (list): the K unique categories, in output column order.
+
+    Returns:
+        np.array: shape (N, K), where entry [i, j] is 1 if col[i] == categories[j], else 0.
+    """
     result = np.zeros((len(col), len(categories)))
     for i in range (len(categories)):
         result[:, i]= (col == categories[i])
     return result
 
 def preprocess(x_train, x_test):
+    """Preprocess the train and test features.
+
+    All statistics (medians, modes, means, stds, categories) are computed on
+    the training set only and then applied to both sets, so they are
+    transformed consistently. Use this before training.
+
+    Args:
+        x_train (np.array): shape (N_train, D), training features.
+        x_test (np.array): shape (N_test, D), test features.
+
+    Returns:
+        tuple: (x_train, x_test), the preprocessed arrays. They have the same
+        number of rows as the inputs and the same number of columns as each
+        other.
+    """
+
     x_train = x_train.copy()    
     x_test = x_test.copy()
     x_train_final = []
